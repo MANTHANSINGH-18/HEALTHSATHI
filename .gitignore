@@ -1,0 +1,16 @@
+# Python virtual environments
+.venv/
+venv/
+__HealthSaathi.py/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Unrelated / temp / local files
+HealthSaathi.py/Desktop/
+___All_Errors.txt
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HealthSaathi – AI Healthcare Assistant</title>
+<style>
+/* ---------- Full CSS ---------- */
+:root {
+    --primary: #1a73e8; --primary-dark: #1557b0; --secondary: #0d9488;
+    --accent: #f59e0b; --danger: #ef4444; --warning: #f97316; --success: #10b981;
+    --bg: #f0f4f8; --card: #ffffff; --text: #1e293b; --text-light: #64748b;
+    --border: #e2e8f0; --shadow: 0 4px 24px rgba(0,0,0,0.08); --radius: 16px; --radius-sm: 10px;
+    --transition: all 0.3s cubic-bezier(0.4,0,0.2,1); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+[data-theme="dark"] {
+    --bg: #0f172a; --card: #1e293b; --text: #e2e8f0; --text-light: #94a3b8;
+    --border: #334155; --shadow: 0 4px 24px rgba(0,0,0,0.3);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); transition: var(--transition); min-height:100vh; }
+.app-container {display: flex;min-height: 100vh;}
+.sidebar { width:280px; background:var(--card); border-right:1px solid var(--border); padding:20px; display:flex; flex-direction:column; position:fixed; height:100vh; z-index:100; transition:var(--transition); overflow-y:auto; box-shadow:var(--shadow); }
+.sidebar-logo { display:flex; align-items:center; gap:12px; padding:10px 0 24px; border-bottom:1px solid var(--border); margin-bottom:20px; }
+.sidebar-logo .logo-icon { width:44px; height:44px; background:linear-gradient(135deg, var(--primary), var(--secondary)); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.5rem; color:#fff; font-weight:700; }
+.sidebar-logo h2 { font-size:1.2rem; color:var(--text); font-weight:700; }
+.sidebar-logo span { font-size:0.7rem; color:var(--text-light); display:block; }
+.nav-section { margin-bottom:16px; }
+.nav-section-title { font-size:0.7rem; text-transform:uppercase; letter-spacing:1.5px; color:var(--text-light); padding:8px 12px; font-weight:600; }
+.nav-item { display:flex; align-items:center; gap:10px; padding:11px 14px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition); color:var(--text); font-weight:500; font-size:0.9rem; margin:2px 0; text-decoration:none; }
+.nav-item:hover { background:#f1f5f9; } [data-theme="dark"] .nav-item:hover { background:#263348; }
+.nav-item.active { background:var(--primary); color:#fff; font-weight:600; box-shadow:0 2px 12px rgba(26,115,232,0.35); }
+.nav-item .badge { margin-left:auto; background:var(--danger); color:#fff; font-size:0.65rem; padding:3px 8px; border-radius:20px; font-weight:600; }
+.nav-item.emergency-nav { background:#fef2f2; color:var(--danger); font-weight:700; border:2px solid #fecaca; animation:pulse-emergency 2s infinite; }
+[data-theme="dark"] .nav-item.emergency-nav { background:#3b1010; border-color:#7f1d1d; }
+@keyframes pulse-emergency { 0%,100% { box-shadow:0 0 0 0 rgba(239,68,68,0.4); } 50% { box-shadow:0 0 0 14px rgba(239,68,68,0); } }
+.main-content { margin-left:280px; flex:1; padding:24px; transition:var(--transition); width:calc(100% - 280px); }
+.top-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:24px; padding:16px 20px; background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); }
+.top-bar-left { display:flex; align-items:center; gap:16px; }
+.menu-toggle { display:none; background:none; border:none; font-size:1.5rem; cursor:pointer; color:var(--text); padding:6px; }
+.language-selector { display:flex; gap:6px; flex-wrap:wrap; }
+.lang-btn { padding:7px 14px; border-radius:20px; border:1.5px solid var(--border); background:var(--card); cursor:pointer; font-size:0.8rem; font-weight:500; transition:var(--transition); color:var(--text); white-space:nowrap; }
+.lang-btn:hover, .lang-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+.theme-toggle { padding:8px 16px; border-radius:20px; border:1.5px solid var(--border); cursor:pointer; background:var(--card); font-size:1.1rem; transition:var(--transition); color:var(--text); }
+.health-score-badge { display:flex; align-items:center; gap:8px; background:var(--success); color:#fff; padding:8px 16px; border-radius:20px; font-weight:600; font-size:0.85rem; cursor:pointer; }
+.feature-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:16px; margin-bottom:24px; }
+.feature-card { background:var(--card); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); cursor:pointer; transition:var(--transition); border:2px solid transparent; position:relative; overflow:hidden; }
+.feature-card:hover { transform:translateY(-4px); box-shadow:0 12px 32px rgba(0,0,0,0.12); border-color:var(--primary); }
+.feature-card .icon { font-size:2.2rem; margin-bottom:10px; }
+.feature-card h3 { font-size:1rem; margin-bottom:4px; }
+.feature-card p { font-size:0.8rem; color:var(--text-light); }
+.chat-section { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); display:flex; flex-direction:column; height:500px; overflow:hidden; }
+.chat-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; font-weight:600; }
+.chat-messages { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
+.message { max-width:80%; padding:12px 16px; border-radius:18px; font-size:0.9rem; line-height:1.5; animation:slideIn 0.3s ease; }
+@keyframes slideIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.message.user { align-self:flex-end; background:var(--primary); color:#fff; border-bottom-right-radius:4px; }
+.message.bot { align-self:flex-start; background:#f1f5f9; color:var(--text); border-bottom-left-radius:4px; }
+[data-theme="dark"] .message.bot { background:#263348; }
+.message .disclaimer { font-size:0.7rem; color:var(--text-light); margin-top:6px; font-style:italic; }
+.chat-input-area { padding:12px 16px; border-top:1px solid var(--border); display:flex; gap:8px; align-items:center; }
+.chat-input-area input { flex:1; padding:12px 16px; border-radius:24px; border:1.5px solid var(--border); font-size:0.9rem; background:var(--bg); color:var(--text); outline:none; transition:var(--transition); }
+.chat-input-area input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(26,115,232,0.1); }
+.btn { padding:10px 20px; border-radius:24px; border:none; cursor:pointer; font-weight:600; font-size:0.85rem; transition:var(--transition); display:flex; align-items:center; gap:6px; }
+.btn-primary { background:var(--primary); color:#fff; } .btn-primary:hover { background:var(--primary-dark); transform:scale(1.03); }
+.btn-danger { background:var(--danger); color:#fff; } .btn-outline { background:transparent; border:2px solid var(--primary); color:var(--primary); }
+.btn-sm { padding:6px 14px; font-size:0.75rem; } .btn-icon { width:40px; height:40px; border-radius:50%; padding:0; display:flex; align-items:center; justify-content:center; font-size:1.1rem; }
+.panel { display:none; background:var(--card); border-radius:var(--radius); padding:24px; box-shadow:var(--shadow); margin-bottom:20px; }
+.panel.active { display:block; animation:fadeIn 0.4s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+.panel h2 { margin-bottom:16px; font-size:1.3rem; display:flex; align-items:center; gap:8px; }
+.form-group { margin-bottom:14px; } .form-group label { display:block; font-weight:600; margin-bottom:4px; font-size:0.85rem; }
+.form-group input, .form-group select, .form-group textarea { width:100%; padding:10px 14px; border-radius:var(--radius-sm); border:1.5px solid var(--border); font-size:0.9rem; background:var(--bg); color:var(--text); font-family:var(--font); }
+.risk-meter { display:flex; gap:8px; align-items:center; padding:16px; border-radius:var(--radius-sm); font-weight:600; }
+.risk-normal { background:#d1fae5; color:#065f46; } .risk-attention { background:#fef3c7; color:#92400e; } .risk-emergency { background:#fee2e2; color:#991b1b; animation:pulse-emergency 1.5s infinite; }
+.score-circle { width:100px; height:100px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:2rem; font-weight:700; color:#fff; margin:0 auto; }
+.score-high { background:var(--success); } .score-mid { background:var(--warning); } .score-low { background:var(--danger); }
+.camera-container { position:relative; border-radius:var(--radius); overflow:hidden; background:#000; max-width:400px; margin:0 auto; }
+.camera-container video { width:100%; display:block; }
+.camera-overlay { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); display:flex; gap:8px; }
+.reminder-item { display:flex; align-items:center; justify-content:space-between; padding:12px; background:var(--bg); border-radius:var(--radius-sm); margin:6px 0; }
+.video-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:12px; }
+.video-card { background:var(--bg); border-radius:var(--radius-sm); padding:16px; cursor:pointer; text-align:center; transition:var(--transition); }
+.video-card:hover { transform:scale(1.03); box-shadow:var(--shadow); }
+.toast { position:fixed; top:20px; right:20px; background:var(--card); padding:14px 20px; border-radius:var(--radius-sm); box-shadow:0 8px 24px rgba(0,0,0,0.2); z-index:9999; font-weight:500; animation:slideIn 0.3s ease; border-left:4px solid var(--primary); }
+
+/* Prescription Result Styling */
+.prescription-result { background:var(--bg); border-radius:var(--radius-sm); padding:20px; margin-top:16px; }
+.prescription-summary { display:flex; justify-content:space-between; align-items:center; padding:12px; background:var(--card); border-radius:var(--radius-sm); margin-bottom:16px; border:2px solid var(--primary); }
+.prescription-summary .count { font-size:1.5rem; font-weight:700; color:var(--primary); }
+.medicine-table { width:100%; border-collapse:collapse; margin-top:12px; }
+.medicine-table th { background:var(--primary); color:#fff; padding:12px; text-align:left; font-weight:600; font-size:0.85rem; }
+.medicine-table td { padding:12px; border-bottom:1px solid var(--border); }
+.medicine-table tr:hover { background:var(--bg); }
+.medicine-name { font-weight:600; color:var(--primary); font-size:1rem; }
+.medicine-dosage { color:var(--text-light); font-size:0.85rem; margin-top:4px; }
+.unclear-badge { background:var(--warning); color:#fff; padding:4px 8px; border-radius:12px; font-size:0.7rem; font-weight:600; }
+.success-badge { background:var(--success); color:#fff; padding:4px 8px; border-radius:12px; font-size:0.7rem; font-weight:600; }
+.error-message { background:#fee2e2; color:#991b1b; padding:16px; border-radius:var(--radius-sm); border-left:4px solid var(--danger); margin-top:12px; }
+.raw-text-section { margin-top:20px; padding:16px; background:var(--card); border-radius:var(--radius-sm); border:1px solid var(--border); }
+.raw-text-section h4 { margin-bottom:8px; font-size:0.9rem; color:var(--text-light); }
+.raw-text-content { background:var(--bg); padding:12px; border-radius:6px; font-family:'Courier New', monospace; font-size:0.8rem; max-height:200px; overflow-y:auto; white-space:pre-wrap; }
+.unclear-items { margin-top:16px; }
+.unclear-items h4 { font-size:0.9rem; color:var(--warning); margin-bottom:8px; }
+.unclear-item { background:#fef3c7; padding:8px 12px; border-radius:6px; margin:4px 0; font-size:0.85rem; color:#92400e; }
+.loading-spinner { display:inline-block; width:20px; height:20px; border:3px solid rgba(26,115,232,0.3); border-radius:50%; border-top-color:var(--primary); animation:spin 1s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+@media (max-width:768px) {
+    .sidebar { transform:translateX(-100%); width:260px; } .sidebar.open { transform:translateX(0); }
+    .main-content { margin-left:0; width:100%; padding:12px; } .menu-toggle { display:block; }
+    .feature-grid { grid-template-columns:1fr; } .chat-section { height:400px; } .top-bar { flex-direction:column; align-items:stretch; }
+    .medicine-table { font-size:0.8rem; }
+    .medicine-table th, .medicine-table td { padding:8px; }
+}
+</style>
+</head>
+<body>
+<div class="app-container">
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">🩺</div><div><h2>HealthSaathi</h2><span>AI Healthcare</span></div></div>
+    <nav>
+        <div class="nav-section"><div class="nav-section-title">Main</div>
+            <div class="nav-item active" data-panel="chat-panel" onclick="switchPanel('chat-panel',this)">💬 AI Chatbot</div>
+            <div class="nav-item" data-panel="symptom-panel" onclick="switchPanel('symptom-panel',this)">🔍 Symptom Checker</div>
+            <div class="nav-item" data-panel="prescription-panel" onclick="switchPanel('prescription-panel',this)">📋 Prescription Scanner</div>
+            <div class="nav-item" data-panel="doctor-panel" onclick="switchPanel('doctor-panel',this)">👨‍⚕️ Doctor Booking</div>
+        </div>
+        <div class="nav-section"><div class="nav-section-title">Tools</div>
+            <div class="nav-item" data-panel="diet-panel" onclick="switchPanel('diet-panel',this)">🍲 Diet</div>
+            <div class="nav-item" data-panel="medicine-panel" onclick="switchPanel('medicine-panel',this)">💊 Medicine Checker</div>
+            <div class="nav-item" data-panel="reminder-panel" onclick="switchPanel('reminder-panel',this)">⏰ Reminders</div>
+            <div class="nav-item" data-panel="records-panel" onclick="switchPanel('records-panel',this)">📁 Records</div>
+            <div class="nav-item" data-panel="video-panel" onclick="switchPanel('video-panel',this)">🎥 Videos</div>
+        </div>
+        <div class="nav-section"><div class="nav-item emergency-nav" data-panel="emergency-panel" onclick="switchPanel('emergency-panel',this)">🚨 Emergency Risk <span class="badge">!</span></div></div>
+    </nav>
+</aside>
+<main class="main-content" id="mainContent">
+    <div class="top-bar">
+        <div class="top-bar-left">
+            <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+            <div class="health-score-badge" id="healthScoreBadge">🟢 Score: <span id="globalHealthScore">92</span>/100</div>
+        </div>
+        <div class="language-selector" id="languageSelector">
+            <button class="lang-btn active" data-lang="en" onclick="setLanguage('en',this)">English</button>
+            <button class="lang-btn" data-lang="hi" onclick="setLanguage('hi',this)">हिंदी</button>
+            <button class="lang-btn" data-lang="mr" onclick="setLanguage('mr',this)">मराठी</button>
+            <button class="lang-btn" data-lang="gu" onclick="setLanguage('gu',this)">ગુજરાતી</button>
+            <button class="lang-btn" data-lang="ta" onclick="setLanguage('ta',this)">தமிழ்</button>
+            <button class="lang-btn" data-lang="te" onclick="setLanguage('te',this)">తెలుగు</button>
+            <button class="lang-btn" data-lang="ml" onclick="setLanguage('ml',this)">മലയാളം</button>
+            <button class="lang-btn" data-lang="or" onclick="setLanguage('or',this)">ଓଡ଼ିଆ</button>
+        </div>
+        <button class="theme-toggle" onclick="toggleTheme()">🌓</button>
+    </div>
+
+    <!-- Chat Panel -->
+    <div class="panel active" id="chat-panel">
+        <div class="chat-section">
+            <div class="chat-header">💬 HealthSaathi AI Chatbot</div>
+            <div class="chat-messages" id="chatMessages">
+                <div class="message bot">👋 Namaste! I'm HealthSaathi. Describe your symptoms and I'll suggest safe remedies, diet, and check urgency.<div class="disclaimer">⚠️ Not a diagnosis. Consult a doctor for serious issues.</div></div>
+            </div>
+            <div class="chat-input-area">
+                <button class="btn btn-icon btn-outline" onclick="startVoiceInput()">🎤</button>
+                <input type="text" id="chatInput" placeholder="Describe your symptoms..." onkeypress="if(event.key==='Enter')sendMessage()">
+                <button class="btn btn-primary" onclick="sendMessage()">Send ➤</button>
+                <button class="btn btn-sm btn-outline" onclick="detectVoiceEmotion()">😊 Stress Check</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Symptom Checker -->
+    <div class="panel" id="symptom-panel">
+        <h2>🔍 Symptom Checker & Health Score</h2>
+        <div class="form-group"><label>Describe Symptoms</label><textarea id="symptomInput" placeholder="E.g., fever, headache, body pain since yesterday"></textarea></div>
+        <div class="form-group"><label>Duration</label><select id="symptomDuration"><option>Just started</option><option>1-2 days</option><option>3-5 days</option><option>More than a week</option></select></div>
+        <div class="form-group"><label>Age Group</label><select id="symptomAge"><option>Child (0-12)</option><option>Teen (13-19)</option><option>Adult (20-60)</option><option>Senior (60+)</option></select></div>
+        <button class="btn btn-primary" onclick="checkSymptoms()">Analyze 🔬</button>
+        <div id="symptomResult" style="margin-top:16px;"></div>
+    </div>
+
+    <!-- Prescription Scanner -->
+    <div class="panel" id="prescription-panel">
+        <h2>📋 Prescription Scanner with OCR</h2>
+        <p style="color:var(--text-light);margin-bottom:12px;">📸 Upload or capture a prescription image. Our AI will extract medicines and dosages using advanced OCR technology.</p>
+        
+        <div class="camera-container" id="cameraContainer" style="display:none;">
+            <video id="cameraVideo" autoplay playsinline></video>
+            <div class="camera-overlay">
+                <button class="btn btn-primary btn-sm" onclick="capturePrescription()">📸 Capture</button>
+                <button class="btn btn-outline btn-sm" onclick="stopCamera()">❌ Close</button>
+            </div>
+        </div>
+        
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
+            <button class="btn btn-primary" onclick="startCamera()">📷 Open Camera</button>
+            <label class="btn btn-outline" style="cursor:pointer;">📁 Upload Image<input type="file" accept="image/*" id="prescriptionUpload" style="display:none;" onchange="handlePrescriptionUpload()"></label>
+        </div>
+        
+        <div class="form-group" style="margin-top:20px;">
+            <label>💡 Tips for Best Results:</label>
+            <ul style="margin-left:20px;color:var(--text-light);font-size:0.85rem;line-height:1.8;">
+                <li>Ensure good lighting - avoid shadows</li>
+                <li>Keep the prescription flat and straight</li>
+                <li>Capture the entire prescription clearly</li>
+                <li>Avoid blurry images</li>
+            </ul>
+        </div>
+        
+        <div id="prescriptionResult"></div>
+    </div>
+
+    <!-- Doctor Booking -->
+    <div class="panel" id="doctor-panel">
+        <h2>👨‍⚕️ Doctor Booking</h2>
+        <div class="form-group"><label>Specialty</label><select id="doctorSpecialty"><option>General Physician</option><option>Pediatrician</option><option>Cardiologist</option><option>Dermatologist</option></select></div>
+        <div class="form-group"><label>Date</label><input type="date" id="doctorDate"></div>
+        <div class="form-group"><label>Your Name</label><input type="text" id="doctorName" placeholder="Full name"></div>
+        <div class="form-group"><label>Phone</label><input type="tel" id="doctorPhone" placeholder="+91"></div>
+        <button class="btn btn-primary" onclick="bookDoctor()">Book 📅</button>
+        <div id="doctorResult" style="margin-top:16px;"></div>
+    </div>
+
+    <!-- Diet -->
+    <div class="panel" id="diet-panel">
+        <h2>🍲 Food & Diet</h2>
+        <div class="form-group"><label>Condition</label><select id="dietCondition"><option>Fever</option><option>Cold & Cough</option><option>Stomach Pain</option><option>General Wellness</option></select></div>
+        <button class="btn btn-primary" onclick="getDietSuggestions()">Get Plan 🍽️</button>
+        <div id="dietResult" style="margin-top:16px;"></div>
+    </div>
+
+    <!-- Medicine Checker -->
+    <div class="panel" id="medicine-panel">
+        <h2>💊 Fake Medicine Detector</h2>
+        <div class="form-group"><label>Medicine Name</label><input type="text" id="medicineName" placeholder="Enter name..."></div>
+        <button class="btn btn-primary" onclick="checkMedicine()">Verify 🔍</button>
+        <div id="medicineResult" style="margin-top:16px;"></div>
+    </div>
+
+    <!-- Reminders -->
+    <div class="panel" id="reminder-panel">
+        <h2>⏰ Medicine Reminders</h2>
+        <div class="form-group"><label>Medicine</label><input type="text" id="reminderMed" placeholder="E.g., Paracetamol"></div>
+        <div class="form-group"><label>Time</label><input type="time" id="reminderTime"></div>
+        <div class="form-group"><label>Frequency</label><select id="reminderFreq"><option>Once daily</option><option>Twice daily</option><option>Three times daily</option></select></div>
+        <button class="btn btn-primary" onclick="addReminder()">Set 🔔</button>
+        <div id="reminderList" style="margin-top:16px;"></div>
+    </div>
+
+    <!-- Records -->
+    <div class="panel" id="records-panel">
+        <h2>📁 Family Health Records</h2>
+        <div class="form-group"><label>Name</label><input type="text" id="recordName"></div>
+        <div class="form-group"><label>Age</label><input type="number" id="recordAge"></div>
+        <div class="form-group"><label>Conditions</label><textarea id="recordConditions"></textarea></div>
+        <div class="form-group"><label>Allergies</label><textarea id="recordAllergies"></textarea></div>
+        <button class="btn btn-primary" onclick="saveRecord()">Save 💾</button>
+        <div id="recordsList" style="margin-top:16px;"></div>
+    </div>
+
+    <!-- Videos -->
+    <div class="panel" id="video-panel">
+        <h2>🎥 AI-Recommended Videos</h2>
+        <div class="form-group"><label>Topic</label><select id="videoTopic"><option>Fever Management</option><option>Cold Remedies</option><option>Yoga for Back Pain</option><option>Breathing Exercises</option></select></div>
+        <button class="btn btn-primary" onclick="getVideos()">Get Videos 🎬</button>
+        <div class="video-grid" id="videoGrid" style="margin-top:16px;"></div>
+    </div>
+
+    <!-- Emergency -->
+    <div class="panel" id="emergency-panel">
+        <h2>🚨 Emergency Risk Predictor</h2>
+        <p style="color:var(--danger);">⚠️ For severe symptoms call <strong>108</strong> immediately!</p>
+        <div class="form-group"><label>Symptoms</label><textarea id="emergencySymptoms" placeholder="E.g., chest pain, breathing difficulty..."></textarea></div>
+        <button class="btn btn-danger" onclick="assessEmergency()">Assess Risk 🚨</button>
+        <div id="emergencyResult" style="margin-top:16px;"></div>
+    </div>
+</main>
+</div>
+<div id="toastContainer"></div>
+
+<script>
+// ---------- Global state ----------
+let currentLanguage = 'en';
+let isDarkMode = false;
+let healthScore = 92;
+let reminders = JSON.parse(localStorage.getItem('healthsaathi_reminders') || '[]');
+let familyRecords = JSON.parse(localStorage.getItem('healthsaathi_records') || '[]');
+let cameraStream = null;
+
+// ---------- Service Worker Registration ----------
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/service-worker.js').catch(() => {});
+    });
+}
+
+// ---------- UI Helpers ----------
+function switchPanel(panelId, navItem) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(panelId).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (navItem) navItem.classList.add('active');
+    if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+}
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+function toggleTheme() {
+    isDarkMode = !isDarkMode;
+    document.documentElement.setAttribute('data-theme', isDarkMode ? 'dark' : '');
+    localStorage.setItem('healthsaathi_theme', isDarkMode ? 'dark' : 'light');
+}
+function setLanguage(lang, btn) {
+    currentLanguage = lang;
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    localStorage.setItem('healthsaathi_lang', lang);
+    showToast('🌐 Language set to ' + lang.toUpperCase());
+}
+function showToast(msg) {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div'); toast.className = 'toast'; toast.textContent = msg;
+    container.appendChild(toast); setTimeout(() => toast.remove(), 3500);
+}
+function updateHealthScoreBadge() {
+    document.getElementById('globalHealthScore').textContent = healthScore;
+    const badge = document.getElementById('healthScoreBadge');
+    badge.style.background = healthScore >= 80 ? '#10b981' : (healthScore >= 50 ? '#f97316' : '#ef4444');
+}
+
+// ---------- Chatbot ----------
+async function sendMessage() {
+    const input = document.getElementById('chatInput');
+    const msg = input.value.trim(); if (!msg) return;
+    const chat = document.getElementById('chatMessages');
+    chat.innerHTML += `<div class="message user">${msg}</div>`;
+    input.value = '';
+    chat.scrollTop = chat.scrollHeight;
+
+    const typingId = 'typing-' + Date.now();
+    chat.innerHTML += `<div class="message bot" id="${typingId}">⏳ Analyzing...</div>`;
+    chat.scrollTop = chat.scrollHeight;
+
+    try {
+        const res = await fetch('/api/chat', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: msg, language: currentLanguage })
+        });
+        const data = await res.json();
+        document.getElementById(typingId)?.remove();
+        if (data.health_score) { healthScore = data.health_score; updateHealthScoreBadge(); }
+        let botHtml = `<div class="message bot">${data.reply.replace(/\n/g, '<br>')}<div class="disclaimer">⚠️ Not a medical diagnosis</div></div>`;
+        chat.innerHTML += botHtml;
+    } catch (e) {
+        document.getElementById(typingId)?.remove();
+        chat.innerHTML += `<div class="message bot">❌ Unable to reach server. You are offline.</div>`;
+    }
+    chat.scrollTop = chat.scrollHeight;
+}
+
+// ---------- Voice Input & Stress Detection ----------
+function startVoiceInput() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) return showToast('Voice input not supported');
+    const recognition = new SpeechRecognition();
+    recognition.lang = currentLanguage === 'hi' ? 'hi-IN' : 'en-IN';
+    recognition.start(); showToast('🎤 Listening...');
+    recognition.onresult = e => { document.getElementById('chatInput').value = e.results[0][0].transcript; };
+    recognition.onerror = () => showToast('Voice failed');
+}
+function detectVoiceEmotion() {
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const analyser = ctx.createAnalyser();
+        ctx.createMediaStreamSource(stream).connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(data);
+        const avg = data.reduce((a,b)=>a+b,0)/data.length;
+        stream.getTracks().forEach(t => t.stop());
+        let stress = avg > 60 ? 'High 😰' : 'Low 😊';
+        document.getElementById('chatMessages').innerHTML +=
+            `<div class="message bot">${stress} Stress level from voice. ${avg>60?'Take deep breaths.':''}</div>`;
+    }).catch(() => showToast('Microphone error'));
+}
+
+// ---------- Symptom Checker ----------
+async function checkSymptoms() {
+    const symptoms = document.getElementById('symptomInput').value.trim();
+    if (!symptoms) return showToast('Enter symptoms');
+    const resultDiv = document.getElementById('symptomResult');
+    resultDiv.innerHTML = '⏳ Analyzing...';
+    const res = await fetch('/api/symptom-check', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ symptoms, language: currentLanguage })
+    });
+    const data = await res.json();
+    healthScore = data.health_score; updateHealthScoreBadge();
+    resultDiv.innerHTML = `<h3>Score: ${data.health_score}/100</h3>
+        <p>Condition: ${data.condition}</p><p>Urgency: ${data.urgency_level.toUpperCase()}</p>
+        <p>💊 ${data.medicines.join(', ')}</p><p>🍲 ${data.diet.join(', ')}</p>
+        <em>⚠️ Not a diagnosis. See a doctor if urgent.</em>`;
+}
+
+// ---------- Prescription Scanner (camera/upload) ----------
+function startCamera() {
+    document.getElementById('cameraContainer').style.display = 'block';
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(stream => {
+        cameraStream = stream;
+        document.getElementById('cameraVideo').srcObject = stream;
+    }).catch(() => showToast('Camera denied'));
+}
+function stopCamera() {
+    if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+    document.getElementById('cameraContainer').style.display = 'none';
+}
+function capturePrescription() {
+    const video = document.getElementById('cameraVideo');
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    const img = canvas.toDataURL('image/jpeg');
+    stopCamera();
+    processPrescription(img);
+}
+function handlePrescriptionUpload() {
+    const file = document.getElementById('prescriptionUpload').files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => processPrescription(e.target.result);
+    reader.readAsDataURL(file);
+}
+
+async function processPrescription(imgData) {
+    const resDiv = document.getElementById('prescriptionResult');
+    resDiv.innerHTML = `<div style="text-align:center;padding:40px;">
+        <div class="loading-spinner"></div>
+        <p style="margin-top:12px;color:var(--text-light);">Processing prescription with OCR... This may take a few seconds</p>
+    </div>`;
+    
+    try {
+        const res = await fetch('/api/scan-prescription', {
+            method:'POST', 
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ image: imgData })
+        });
+        
+        const data = await res.json();
+        
+        if (!data.success) {
+            resDiv.innerHTML = `<div class="error-message">
+                <h3>❌ Error Processing Prescription</h3>
+                <p>${data.error || 'Unable to process the image. Please try again with a clearer image.'}</p>
+            </div>`;
+            return;
+        }
+        
+        // Build result HTML
+        let html = '<div class="prescription-result">';
+        
+        // Summary section
+        html += `<div class="prescription-summary">
+            <div>
+                <h3 style="margin:0;">✅ Prescription Scanned Successfully</h3>
+                <p style="margin:4px 0 0 0;color:var(--text-light);font-size:0.85rem;">Extracted using OCR Technology</p>
+            </div>
+            <div class="count">${data.total_medicines || 0} Medicine(s)</div>
+        </div>`;
+        
+        // Medicines table
+        if (data.medicines && data.medicines.length > 0) {
+            html += '<h3 style="margin-bottom:12px;">💊 Medicines Detected:</h3>';
+            html += '<table class="medicine-table"><thead><tr><th>Medicine</th><th>Dosage</th><th>Status</th></tr></thead><tbody>';
+            
+            data.medicines.forEach(med => {
+                const statusBadge = med.unclear 
+                    ? '<span class="unclear-badge">⚠️ Unclear</span>'
+                    : '<span class="success-badge">✓ Clear</span>';
+                
+                html += `<tr>
+                    <td><div class="medicine-name">${med.name || 'Unknown'}</div></td>
+                    <td><div class="medicine-dosage">${med.dosage || 'Not specified'}</div></td>
+                    <td>${statusBadge}</td>
+                </tr>`;
+            });
+            
+            html += '</tbody></table>';
+        } else {
+            html += '<div class="error-message"><p>⚠️ No medicines detected in the prescription. Please upload a clearer image.</p></div>';
+        }
+        
+        // Unclear parts section
+        if (data.unclear_parts && data.unclear_parts.length > 0) {
+            html += '<div class="unclear-items">';
+            html += '<h4>⚠️ Unclear or Unrecognized Text:</h4>';
+            data.unclear_parts.forEach(part => {
+                html += `<div class="unclear-item">${part}</div>`;
+            });
+            html += '<p style="margin-top:8px;font-size:0.85rem;color:var(--text-light);">💡 Tip: These items may be handwritten or unclear. Please verify with your doctor.</p>';
+            html += '</div>';
+        }
+        
+        // Raw text section (collapsible)
+        if (data.raw_text) {
+            html += `<div class="raw-text-section">
+                <h4>📄 Raw Extracted Text (First 500 characters):</h4>
+                <div class="raw-text-content">${data.raw_text.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+            </div>`;
+        }
+        
+        html += '</div>';
+        
+        html += `<div style="margin-top:20px;padding:12px;background:var(--bg);border-radius:var(--radius-sm);border-left:3px solid var(--warning);">
+            <p style="font-size:0.85rem;color:var(--text-light);margin:0;">
+                ⚠️ <strong>Important:</strong> This is an automated extraction and may contain errors. 
+                Always verify medicines and dosages with your doctor or pharmacist before taking any medication.
+            </p>
+        </div>`;
+        
+        resDiv.innerHTML = html;
+        showToast('✅ Prescription scanned successfully!');
+        
+    } catch (error) {
+        console.error('Prescription processing error:', error);
+        resDiv.innerHTML = `<div class="error-message">
+            <h3>❌ Network Error</h3>
+            <p>Unable to connect to the server. Please check your internet connection and try again.</p>
+        </div>`;
+        showToast('❌ Error processing prescription');
+    }
+}
+
+// ---------- Doctor Booking ----------
+function bookDoctor() {
+    const name = document.getElementById('doctorName').value.trim();
+    if (!name) return showToast('Fill all fields');
+    document.getElementById('doctorResult').innerHTML = `<div style="background:#d1fae5;padding:16px;border-radius:10px;"><h3>✅ Booking Confirmed</h3><p>Doctor ${document.getElementById('doctorSpecialty').value} on ${document.getElementById('doctorDate').value}</p></div>`;
+    showToast('Booked!');
+}
+
+// ---------- Diet ----------
+async function getDietSuggestions() {
+    const cond = document.getElementById('dietCondition').value;
+    const res = await fetch('/api/diet', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ condition: cond }) });
+    const data = await res.json();
+    document.getElementById('dietResult').innerHTML = `<h3>✅ ${data.recommended.join(', ')}</h3><p>❌ Avoid: ${data.avoid.join(', ')}</p>`;
+}
+
+// ---------- Medicine Checker ----------
+async function checkMedicine() {
+    const name = document.getElementById('medicineName').value.trim();
+    if (!name) return;
+    const res = await fetch('/api/check-medicine', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ medicine: name }) });
+    const data = await res.json();
+    document.getElementById('medicineResult').innerHTML = data.verified ?
+        `<div style="background:#d1fae5;padding:16px;">✅ ${data.name} is verified</div>` :
+        `<div style="background:#fee2e2;padding:16px;">⚠️ ${data.warning}<br>Suggestions: ${data.suggestions.join(', ')}</div>`;
+}
+
+// ---------- Reminders ----------
+function addReminder() {
+    const med = document.getElementById('reminderMed').value.trim();
+    const time = document.getElementById('reminderTime').value;
+    if (!med || !time) return showToast('Fill all fields');
+    reminders.push({ med, time, id: Date.now() });
+    localStorage.setItem('healthsaathi_reminders', JSON.stringify(reminders));
+    loadReminders();
+    showToast('✅ Reminder set');
+}
+function loadReminders() {
+    const list = document.getElementById('reminderList');
+    list.innerHTML = reminders.length ? reminders.map(r => `<div class="reminder-item"><span>💊 ${r.med} at ${r.time}</span><button class="btn btn-sm btn-danger" onclick="deleteReminder(${r.id})">✕</button></div>`).join('') : '<p>No reminders.</p>';
+}
+function deleteReminder(id) { reminders = reminders.filter(r => r.id !== id); localStorage.setItem('healthsaathi_reminders', JSON.stringify(reminders)); loadReminders(); }
+
+// ---------- Records ----------
+function saveRecord() {
+    const name = document.getElementById('recordName').value.trim();
+    if (!name) return showToast('Enter name');
+    familyRecords.push({
+        name, age: document.getElementById('recordAge').value,
+        conditions: document.getElementById('recordConditions').value,
+        allergies: document.getElementById('recordAllergies').value,
+        id: Date.now()
+    });
+    localStorage.setItem('healthsaathi_records', JSON.stringify(familyRecords));
+    loadRecords(); showToast('Saved');
+}
+function loadRecords() {
+    const list = document.getElementById('recordsList');
+    list.innerHTML = familyRecords.length ? familyRecords.map(r => `<div class="reminder-item"><div><b>${r.name}</b> (${r.age})<br><small>${r.conditions || 'No conditions'}</small></div><button class="btn btn-sm btn-danger" onclick="deleteRecord(${r.id})">✕</button></div>`).join('') : '<p>No records.</p>';
+}
+function deleteRecord(id) { familyRecords = familyRecords.filter(r => r.id !== id); localStorage.setItem('healthsaathi_records', JSON.stringify(familyRecords)); loadRecords(); }
+
+// ---------- Videos ----------
+function getVideos() {
+    const topic = document.getElementById('videoTopic').value;
+    const links = {
+        'Fever Management': [{title:'Reduce Fever', icon:'🩺', url:'https://www.youtube.com/results?search_query=fever+home+remedies'}],
+        'Cold Remedies': [{title:'Cold Relief', icon:'🍯', url:'https://www.youtube.com/results?search_query=cold+cough+home+remedies'}],
+        'Yoga for Back Pain': [{title:'Back Yoga', icon:'🧘', url:'https://www.youtube.com/results?search_query=yoga+for+back+pain'}],
+        'Breathing Exercises': [{title:'Pranayama', icon:'💨', url:'https://www.youtube.com/results?search_query=breathing+exercises'}]
+    }[topic] || [];
+    document.getElementById('videoGrid').innerHTML = links.map(v => `<div class="video-card" onclick="window.open('${v.url}','_blank')"><div class="icon">${v.icon}</div><p>${v.title}</p></div>`).join('');
+}
+
+// ---------- Emergency ----------
+async function assessEmergency() {
+    const symptoms = document.getElementById('emergencySymptoms').value.trim();
+    if (!symptoms) return;
+    const res = await fetch('/api/emergency', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ symptoms, language: currentLanguage }) });
+    const data = await res.json();
+    const cls = data.level === 'emergency' ? 'risk-emergency' : (data.level === 'attention' ? 'risk-attention' : 'risk-normal');
+    document.getElementById('emergencyResult').innerHTML = `<div class="risk-meter ${cls}"><h3>${data.level.toUpperCase()}</h3></div><p>${data.advice}</p><p>${data.action}</p>`;
+}
+
+// ---------- Init ----------
+(function init() {
+    const theme = localStorage.getItem('healthsaathi_theme');
+    if (theme === 'dark') { isDarkMode = true; document.documentElement.setAttribute('data-theme', 'dark'); }
+    const lang = localStorage.getItem('healthsaathi_lang');
+    if (lang) {
+        currentLanguage = lang;
+        document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+    }
+    loadReminders();
+    loadRecords();
+    updateHealthScoreBadge();
+})();
+</script>
+</body>
+</html>
